@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> BUG.SEVERITY.PREDICTOR v2.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Space Mono', monospace;
+            background: linear-gradient(135deg, #0f0f15 0%, #1a1a2e 50%, #121218 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #d0d0d0;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(192, 192, 192, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(200, 200, 200, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 2;
+            background: rgba(15, 15, 21, 0.95);
+            border: 2px solid #a8a8a8;
+            border-radius: 0;
+            box-shadow: 0 0 40px rgba(192, 192, 192, 0.15),
+                        inset 0 0 20px rgba(192, 192, 192, 0.05);
+            max-width: 700px;
+            width: 100%;
+            padding: 50px;
+            backdrop-filter: blur(10px);
+        }
+        
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+        
+        @keyframes silver-glow {
+            0%, 100% {
+                text-shadow: 0 0 10px #a8a8a8, 0 0 20px #808080;
+                box-shadow: 0 0 40px rgba(168, 168, 168, 0.2),
+                           inset 0 0 20px rgba(168, 168, 168, 0.05);
+            }
+            50% {
+                text-shadow: 0 0 20px #c0c0c0, 0 0 30px #a0a0a0;
+                box-shadow: 0 0 60px rgba(192, 192, 192, 0.3),
+                           inset 0 0 30px rgba(192, 192, 192, 0.1);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: silver-glow 3s ease-in-out infinite;
+        }
+        
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            color: #e8e8e8;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+        
+        .subtitle {
+            font-size: 12px;
+            color: #b8b8b8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.9;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            padding: 10px;
+            border: 1px solid #808080;
+            background: rgba(168, 168, 168, 0.05);
+            font-size: 11px;
+            color: #c0c0c0;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: #a8a8a8;
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        .label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 11px;
+            color: #9a9a9a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 15px;
+            background: rgba(168, 168, 168, 0.03);
+            border: 2px solid #707070;
+            color: #d0d0d0;
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 120px;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 0 10px rgba(192, 192, 192, 0.05);
+        }
+        
+        textarea::placeholder {
+            color: #808080;
+            opacity: 0.6;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #c0c0c0;
+            box-shadow: 0 0 20px rgba(192, 192, 192, 0.3),
+                       inset 0 0 20px rgba(192, 192, 192, 0.05);
+            background: rgba(192, 192, 192, 0.08);
+            color: #e8e8e8;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, #a8a8a8 0%, #c0c0c0 100%);
+            color: #0f0f15;
+            border: none;
+            border-radius: 0;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(192, 192, 192, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: left 0.5s ease;
+        }
+        
+        button:hover {
+            box-shadow: 0 0 30px rgba(192, 192, 192, 0.5);
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button.reset {
+            background: linear-gradient(135deg, #707070 0%, #8a8a8a 100%);
+            box-shadow: 0 0 20px rgba(150, 150, 150, 0.25);
+        }
+        
+        button.reset:hover {
+            background: linear-gradient(135deg, #808080 0%, #9a9a9a 100%);
+            box-shadow: 0 0 30px rgba(170, 170, 170, 0.4);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #b8b8b8;
+            margin-top: 15px;
+            font-size: 12px;
+            animation: pulse 1s ease-in-out infinite;
+        }
+        
+        .scanner {
+            display: inline-block;
+            margin-right: 5px;
+            animation: glitch 0.3s infinite;
+        }
+        
+        .error-box {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(150, 100, 100, 0.1);
+            border: 2px solid #906060;
+            border-radius: 0;
+            box-shadow: 0 0 20px rgba(144, 96, 96, 0.2);
+        }
+        
+        .error-box.show {
+            display: block;
+            animation: silver-glow 0.6s ease-in-out;
+        }
+        
+        .error-title {
+            color: #c08080;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .error-message {
+            color: #b0a0a0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .result-section {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 0;
+            display: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .result-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            animation: scan 3s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .result-section.show {
+            display: block;
+        }
+        
+        .result-section.high {
+            background: rgba(200, 100, 100, 0.1);
+            border: 2px solid #a07070;
+            box-shadow: 0 0 40px rgba(160, 112, 112, 0.3),
+                       inset 0 0 20px rgba(200, 100, 100, 0.05);
+            color: #d0a8a8;
+        }
+        
+        .result-section.medium {
+            background: rgba(180, 150, 100, 0.1);
+            border: 2px solid #a0906a;
+            box-shadow: 0 0 40px rgba(160, 144, 96, 0.3),
+                       inset 0 0 20px rgba(180, 150, 100, 0.05);
+            color: #d0c0a0;
+        }
+        
+        .result-section.low {
+            background: rgba(120, 160, 140, 0.1);
+            border: 2px solid #708080;
+            box-shadow: 0 0 40px rgba(112, 128, 120, 0.3),
+                       inset 0 0 20px rgba(120, 160, 140, 0.05);
+            color: #b0c0b0;
+        }
+        
+        .severity-badge {
+            font-size: 48px;
+            margin-bottom: 15px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .severity-text {
+            font-size: 28px;
+            font-weight: 900;
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .severity-message {
+            font-size: 14px;
+            margin-bottom: 15px;
+            opacity: 0.95;
+            line-height: 1.6;
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid currentColor;
+            margin-top: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, currentColor, rgba(255, 255, 255, 0.5));
+            width: 0%;
+            transition: width 0.6s ease;
+            box-shadow: 0 0 10px currentColor;
+        }
+        
+        .confidence-text {
+            font-size: 12px;
+            margin-top: 10px;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #c0c0c0;
+        }
+        
+        .examples {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #606060;
+        }
+        
+        .examples-title {
+            font-size: 11px;
+            color: #909090;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+        
+        .examples-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .examples-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .example-btn {
+            padding: 12px;
+            background: rgba(168, 168, 168, 0.08);
+            border: 1px solid #707070;
+            color: #b8b8b8;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            border-radius: 0;
+            box-shadow: 0 0 10px rgba(192, 192, 192, 0.1);
+        }
+        
+        .example-btn:hover {
+            background: rgba(192, 192, 192, 0.15);
+            border-color: #a8a8a8;
+            box-shadow: 0 0 20px rgba(192, 192, 192, 0.25);
+            transform: translateX(5px);
+            color: #d0d0d0;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #505050;
+            text-align: center;
+            font-size: 10px;
+            color: #707070;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title"> BUG.SEVERITY.PREDICTOR</div>
+            <div class="subtitle">> v2.0 | AI-POWERED ANALYSIS SYSTEM</div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>SYSTEM: ONLINE</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>MODEL: READY</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>ACCURACY: 85%</span>
+            </div>
+        </div>
+        
+        <div class="input-section">
+            <label for="bugInput" class="label">>> ENTER BUG DESCRIPTION</label>
+            <textarea 
+                id="bugInput" 
+                placeholder=">> Describe the bug you encountered... (min 5 chars, max 500)"
+            ></textarea>
+        </div>
+        
+        <div class="button-group">
+            <button onclick="predictBug()"> ANALYZE</button>
+            <button class="reset" onclick="resetForm()">↻ CLEAR</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <span class="scanner">▓▒░</span> ANALYZING BUG PATTERN...
+        </div>
+        
+        <div class="error-box" id="errorBox">
+            <div class="error-title" id="errorTitle">⚠️ ERROR</div>
+            <div class="error-message" id="errorMessage">Unknown error occurred</div>
+        </div>
+        
+        <div class="result-section" id="result">
+            <div class="severity-badge" id="badge"></div>
+            <div class="severity-text" id="severity"></div>
+            <div class="severity-message" id="message"></div>
+            <div class="confidence-bar">
+                <div class="confidence-fill" id="confidenceFill"></div>
+            </div>
+            <div class="confidence-text" id="confidence"></div>
+        </div>
+        
+        <div class="examples">
+            <div class="examples-title">>> SAMPLE INPUTS</div>
+            <div class="examples-grid">
+                <button class="example-btn" onclick="useExample('System crashes when user tries to login')">
+                     APP CRASH ON LOGIN
+                </button>
+                <button class="example-btn" onclick="useExample('Button color looks slightly different')">
+                     UI STYLING ISSUE
+                </button>
+                <button class="example-btn" onclick="useExample('Database times out during high load')">
+                    ⏱ DB PERFORMANCE
+                </button>
+                <button class="example-btn" onclick="useExample('Feature works but very slowly')">
+                     SLOW FEATURE
+                </button>
+            </div>
+        </div>
+        
+        <div class="footer">
+            >> POWERED BY ML | TF-IDF + RANDOM FOREST | 2026
+        </div>
+    </div>
+    
+    <script>
+        function showError(title, message) {
+            const errorBox = document.getElementById('errorBox');
+            const errorTitle = document.getElementById('errorTitle');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            errorTitle.textContent = '⚠️ ' + title;
+            errorMessage.textContent = '>> ' + message;
+            errorBox.classList.add('show');
+        }
+        
+        function hideError() {
+            document.getElementById('errorBox').classList.remove('show');
+        }
+        
+        function predictBug() {
+            const bugInput = document.getElementById('bugInput').value;
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            hideError();
+            result.classList.remove('show', 'high', 'medium', 'low');
+            
+            if (!bugInput.trim()) {
+                showError('EMPTY INPUT', 'Please describe the bug before submitting.');
+                return;
+            }
+            
+            if (bugInput.length < 5) {
+                showError('INPUT TOO SHORT', 'Description must be at least 5 characters. Add more details!');
+                return;
+            }
+            
+            if (bugInput.length > 500) {
+                showError('INPUT TOO LONG', 'Keep description under 500 characters. Be concise!');
+                return;
+            }
+            
+            loading.style.display = 'block';
+            
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    bug_description: bugInput
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                
+                if (data.error) {
+                    showError(data.error, data.message);
+                    return;
+                }
+                
+                showResult(data);
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                showError('NETWORK ERROR', 'Failed to connect to server. Please try again!');
+            });
+        }
+        
+        function showResult(data) {
+            const resultDiv = document.getElementById('result');
+            const badgeDiv = document.getElementById('badge');
+            const severityDiv = document.getElementById('severity');
+            const messageDiv = document.getElementById('message');
+            const confidenceDiv = document.getElementById('confidence');
+            const confidenceFill = document.getElementById('confidenceFill');
+            
+            const severity = data.severity.toLowerCase();
+            resultDiv.className = 'result-section show ' + severity;
+            
+            badgeDiv.textContent = data.emoji;
+            severityDiv.textContent = data.severity;
+            messageDiv.textContent = data.message;
+            confidenceDiv.textContent = `>> Confidence: ${data.confidence}%`;
+            
+            setTimeout(() => {
+                confidenceFill.style.width = data.confidence + '%';
+            }, 100);
+        }
+        
+        function useExample(text) {
+            document.getElementById('bugInput').value = text;
+            predictBug();
+        }
+        
+        function resetForm() {
+            document.getElementById('bugInput').value = '';
+            document.getElementById('result').classList.remove('show', 'high', 'medium', 'low');
+            hideError();
+            document.getElementById('confidenceFill').style.width = '0%';
+        }
+    </script>
+</body>
+</html>
